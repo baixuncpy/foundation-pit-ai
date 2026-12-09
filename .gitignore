@@ -1,0 +1,9 @@
+﻿# 依赖与缓存
+node_modules/
+__pycache__/
+*.pyc
+.env
+
+# 运行时产物
+output/
+out/
