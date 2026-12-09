@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<base href="../">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="基坑计算 AI 工具（网页版）：确定性脚本计算、全流程可追溯、AI 辅助整理与复核。">
+<title>基坑计算 AI 工具 · 网页版</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ================= 顶部：产品名 / 工程名 / 状态徽标 ================= -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">◈</div>
+      <div class="brand-text">
+        <h1>基坑计算 AI 工具</h1>
+        <p>确定性脚本计算 · 全流程可追溯 · AI 仅辅助</p>
+      </div>
+    </div>
+    <div class="header-project">
+      <span class="hp-label">当前工程</span>
+      <span class="hp-name" id="header-project-name">未命名工程</span>
+      <span class="hp-meta" id="header-meta">—</span>
+    </div>
+    <div class="header-status">
+      <span class="badge badge-idle" id="run-status" title="最近一次计算状态">未计算</span>
+      <span class="app-version" id="app-version">v1.0.0</span>
+    </div>
+  </header>
+
+  <!-- ================= 六个标签页 ================= -->
+  <nav class="tabbar" role="tablist" aria-label="主功能导航">
+    <button type="button" class="tab is-active" id="tab-input" data-tab="input" role="tab" aria-selected="true" aria-controls="panel-input"><span class="tab-no">①</span>工程与参数</button>
+    <button type="button" class="tab" id="tab-scheme" data-tab="scheme" role="tab" aria-selected="false" aria-controls="panel-scheme"><span class="tab-no">②</span>支护方案</button>
+    <button type="button" class="tab" id="tab-calc" data-tab="calc" role="tab" aria-selected="false" aria-controls="panel-calc"><span class="tab-no">③</span>计算与结果</button>
+    <button type="button" class="tab" id="tab-check" data-tab="check" role="tab" aria-selected="false" aria-controls="panel-check"><span class="tab-no">④</span>校验与追溯</button>
+    <button type="button" class="tab" id="tab-ai" data-tab="ai" role="tab" aria-selected="false" aria-controls="panel-ai"><span class="tab-no">⑤</span>AI 助手</button>
+    <button type="button" class="tab" id="tab-report" data-tab="report" role="tab" aria-selected="false" aria-controls="panel-report"><span class="tab-no">⑥</span>计算书</button>
+  </nav>
+
+  <main class="main">
+
+    <!-- ================= ① 工程与参数 ================= -->
+    <section class="panel is-active" id="panel-input" data-panel="input" role="tabpanel" aria-labelledby="tab-input">
+      <div class="panel-head">
+        <div class="panel-title">
+          <h2>工程与参数</h2>
+          <p>录入项目信息、断面几何、土层与地下水参数。所有改动即时写入本机项目库。</p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-ghost" id="btn-load-ex1" title="载入例 1：悬臂排桩（H=5.4 m）">载入示例 1 <span class="btn-sub">悬臂排桩</span></button>
+          <button type="button" class="btn btn-ghost" id="btn-load-ex2" title="载入例 2：桩锚支护（H=12 m）">载入示例 2 <span class="btn-sub">桩锚</span></button>
+          <button type="button" class="btn btn-ghost" id="btn-load-ex3" title="载入例 3：土钉墙（H=6.6 m）">载入示例 3 <span class="btn-sub">土钉墙</span></button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-project" title="恢复默认参数">恢复默认</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3>1.1 项目信息</h3><span class="tag tag-blue">project</span></div>
+          <div class="card-body"><div class="form-grid" id="project-fields"></div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>1.2 断面几何</h3><span class="tag tag-blue">section</span></div>
+          <div class="card-body"><div class="form-grid" id="section-fields"></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>1.3 土层参数 <span class="muted">（自地表向下）</span></h3>
+          <div class="btn-row">
+            <span class="mini-note" id="layer-count-note">共 0 层</span>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-add-layer">＋ 增加土层</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="table-scroll" id="layer-table-wrap"></div>
+          <div class="derived-line" id="layer-summary"></div>
+          <p class="hint-line">γsat / γ′ 可填 0 表示未填，程序按 γsat = γ′ + γw、γ′ = γsat − γw 推断；水位以下分算取 γ′、合算取 γsat。τ、qsk 分别为土钉摩阻力与锚固体极限摩阻力（kPa）。</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3>1.4 地面超载</h3><span class="tag tag-blue">load</span></div>
+          <div class="card-body"><div class="form-grid" id="load-fields"></div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>1.5 地下水</h3><span class="tag tag-blue">water</span></div>
+          <div class="card-body"><div class="form-grid" id="water-fields"></div></div>
+        </div>
+      </div>
+
+      <div class="callout callout-info">
+        <span class="callout-icon" aria-hidden="true">ⓘ</span>
+        <div>单位约定：长度 m、力 kN、应力 kPa、重度 kN/m³、角度 °、渗透系数 m/d、涌水量 m³/d。缺项请在表单中补全，程序不做经验插值。</div>
+      </div>
+    </section>
+
+    <!-- ================= ② 支护方案 ================= -->
+    <section class="panel" id="panel-scheme" data-panel="scheme" role="tabpanel" aria-labelledby="tab-scheme" hidden>
+      <div class="panel-head">
+        <div class="panel-title">
+          <h2>支护方案</h2>
+          <p>按支护类型录入构造与材料参数。参数范围仅作提示，最终取值由设计人确定。</p>
+        </div>
+        <div class="seg" id="scheme-type-switch" role="group" aria-label="支护类型"></div>
+      </div>
+      <div class="callout callout-info" id="scheme-type-note"></div>
+      <div id="scheme-cards" class="scheme-cards"></div>
+    </section>
+
+    <!-- ================= ③ 计算与结果 ================= -->
+    <section class="panel" id="panel-calc" data-panel="calc" role="tabpanel" aria-labelledby="tab-calc" hidden>
+      <div class="panel-head">
+        <div class="panel-title">
+          <h2>计算与结果</h2>
+          <p>点击「开始计算」执行确定性脚本：参数预检 → 模块计算 → 守恒断言 → 规则校验 → 生成追溯记录。</p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="btn-run">▶ 开始计算</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-run-force" title="预检有缺项时仍强制执行（不推荐）">忽略预检</button>
+          <button type="button" class="btn btn-warn" id="btn-adopt-emb" hidden title="采纳计算建议的嵌固深度与桩长">✓ 采纳建议 hd 与桩长</button>
+        </div>
+      </div>
+
+      <div class="calc-status" id="calc-status"></div>
+      <div id="precheck-area"></div>
+      <div class="summary-grid" id="result-summary"></div>
+      <div id="calc-results"></div>
+    </section>
+
+    <!-- ================= ④ 校验与追溯 ================= -->
+    <section class="panel" id="panel-check" data-panel="check" role="tabpanel" aria-labelledby="tab-check" hidden>
+      <div class="panel-head">
+        <div class="panel-title">
+          <h2>校验与追溯</h2>
+          <p>六层校验记录、22 条规则结论、结果五级追溯（结果 → 公式 → 脚本版本 → 参数快照 → 来源）。</p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-ghost" id="btn-selfcheck" title="在页面内跑一遍模块/示例/计算/规则自检">⚙ 运行自检</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>4.1 六层校验状态</h3><span class="tag tag-blue">L1–L6</span></div>
+        <div class="card-body"><div class="layer-grid" id="layer-status"></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>4.2 守恒断言（L2 脚本自检）</h3><span class="tag tag-blue">CONS</span></div>
+        <div class="card-body"><div id="cons-check-table"></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>4.3 校验规则表（L3 合规校验 · 22 条）</h3>
+          <div class="btn-row">
+            <label class="mini-note" for="rule-filter">筛选</label>
+            <select id="rule-filter" class="select-sm">
+              <option value="all">全部</option>
+              <option value="fail">未通过</option>
+              <option value="pass">已通过</option>
+              <option value="pending">未执行</option>
+            </select>
+          </div>
+        </div>
+        <div class="card-body"><div id="rule-table"></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>4.4 结果追溯面板（五级）</h3><span class="tag tag-blue">result → formula → script → snapshot → source</span></div>
+        <div class="card-body"><div id="trace-panel"></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>4.5 AI 三次复核记录（L5）</h3><span class="tag tag-blue">verify_vote</span></div>
+        <div class="card-body"><div id="ai-votes"></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>4.6 界面自检输出</h3><span class="tag tag-blue">self-check</span></div>
+        <div class="card-body"><pre class="selfcheck-output" id="selfcheck-output">点击右上角「⚙ 运行自检」开始：检查模块存在性、DOM 元素完整性、示例加载、引擎计算、规则与追溯数据。自检结束会恢复原有工程参数。</pre></div>
+      </div>
+    </section>
+
+    <!-- ================= ⑤ AI 助手 ================= -->
+    <section class="panel" id="panel-ai" data-panel="ai" role="tabpanel" aria-labelledby="tab-ai" hidden>
+      <div class="panel-head">
+        <div class="panel-title">
+          <h2>AI 助手</h2>
+          <p>AI 只用于整理资料、复核结论、解释异常与起草报告文字，<strong>不参与任何数值计算</strong>。</p>
+        </div>
+        <div class="help-inline">快捷键：Ctrl + Enter 发送</div>
+      </div>
+
+      <div class="ai-layout">
+        <aside class="ai-side">
+          <div class="card">
+            <div class="card-head"><h3>API Key 设置</h3><span class="tag tag-blue">本地保存</span></div>
+            <div class="card-body">
+              <label class="field">
+                <span class="field-label">DeepSeek API Key</span>
+                <input type="password" id="ai-key" class="input" autocomplete="off" spellcheck="false" placeholder="sk-...">
+              </label>
+              <div class="btn-row" style="margin-top:10px;">
+                <button type="button" class="btn btn-primary btn-sm" id="btn-ai-save">保存 Key</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-ai-clear">清除</button>
+              </div>
+              <div class="ai-status-line" id="ai-status">未设置 Key · AI 功能不可用（不影响计算）</div>
+              <p class="hint-line">Key 只保存在本机浏览器 localStorage，不上传第三方；联网代理由 server.py 提供。</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>快捷操作</h3><span class="tag tag-blue">AP-1/3/4/5</span></div>
+            <div class="card-body quick-actions">
+              <button type="button" class="btn btn-ghost btn-block" id="btn-ai-organize">📋 整理参数</button>
+              <button type="button" class="btn btn-ghost btn-block" id="btn-ai-review">🔍 复核本节点</button>
+              <button type="button" class="btn btn-ghost btn-block" id="btn-ai-explain">⚠ 解释异常</button>
+              <button type="button" class="btn btn-ghost btn-block" id="btn-ai-report">📝 生成报告文字</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>当前上下文</h3><span class="tag tag-blue">只读</span></div>
+            <div class="card-body"><div id="ai-context" class="kv-list"></div></div>
+          </div>
+        </aside>
+
+        <div class="card ai-main">
+          <div class="card-head">
+            <h3>对话</h3>
+            <span class="ai-status-line" id="ai-online">—</span>
+          </div>
+          <div class="ai-log" id="ai-log" aria-live="polite"></div>
+          <div class="ai-input-row">
+            <textarea id="ai-input" class="textarea" rows="2" placeholder="例如：帮我把勘察资料整理成土层参数表 / 这条警告是什么意思？"></textarea>
+            <button type="button" class="btn btn-primary" id="btn-ai-send">发送</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= ⑥ 计算书 ================= -->
+    <section class="panel" id="panel-report" data-panel="report" role="tabpanel" aria-labelledby="tab-report" hidden>
+      <div class="panel-head">
+        <div class="panel-title">
+          <h2>计算书</h2>
+          <p>按章节结构预览计算书内容来源，数字均取自结果表，可导出 Word 或打印。</p>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="btn-export-word">⬇ 导出 Word</button>
+          <button type="button" class="btn btn-ghost" id="btn-print">🖨 打印</button>
+        </div>
+      </div>
+
+      <div class="report-layout">
+        <div class="card report-paper" id="report-preview"></div>
+        <aside class="card report-side">
+          <div class="card-head"><h3>导出前检查</h3><span class="tag tag-blue">数字一致性</span></div>
+          <div class="card-body" id="report-status"></div>
+        </aside>
+      </div>
+
+      <div class="card" id="benchmark-card">
+        <div class="card-head">
+          <h3>算例回归（电算互检）</h3>
+          <div class="btn-row">
+            <span class="mini-note">内置教材例 1/2/3 原书值对照 · 容差 ±1%~±5%</span>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-run-regression">⟳ 运行三算例回归</button>
+          </div>
+        </div>
+        <div class="card-body" id="benchmark-regression"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ================= 使用说明 ================= -->
+  <button type="button" id="btn-help" class="help-fab" title="打开使用说明" aria-haspopup="dialog">？使用说明</button>
+
+  <div class="modal" id="help-modal" aria-hidden="true">
+    <div class="modal-backdrop" data-close-help></div>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <div class="modal-head">
+        <h2 id="help-title">使用说明</h2>
+        <button type="button" class="btn-close" id="btn-help-close" data-close-help aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <h3>一、五步完成一次计算</h3>
+        <ol class="help-steps">
+          <li><strong>工程与参数</strong>：填写项目信息、断面几何（H、标高、降水后水位、支护类型）、土层表、地面超载与地下水；也可点「载入示例 1/2/3」快速体验。</li>
+          <li><strong>支护方案</strong>：按悬臂排桩 / 桩锚 / 土钉墙 / 重力式分别填写构造与材料参数；参数范围仅作提示。</li>
+          <li><strong>计算与结果</strong>：点「▶ 开始计算」。程序先做参数预检，再按支护类型顺序执行确定性脚本，并做守恒断言与规则校验。</li>
+          <li><strong>校验与追溯</strong>：查看六层校验状态、22 条规则结论；点击任意结果行，可沿「结果 → 公式卡 → 脚本版本 → 参数快照 → 来源」五级回查。</li>
+          <li><strong>计算书</strong>：预览章节结构，确认后导出 Word 或打印。正文数字均来自结果表，并带公式号。</li>
+        </ol>
+
+        <h3>二、计算与数值说明</h3>
+        <ul class="help-list">
+          <li>外力、弯矩、剪力均为<strong>标准值</strong>；设计值按 γ0·γF（γF = 1.25）换算，界面会标注「标准值 / 设计值」。</li>
+          <li>土压力系数采用精确式 Ka = tan²(45° − φ/2)，不采用四舍五入的 0.7、0.61 等近似值，因此与部分教材结果存在 ≤1% 差异，属正常口径差异。</li>
+          <li>同输入必同输出；计算过程不联网、不调用 AI，断网可算。</li>
+        </ul>
+
+        <h3>三、AI 与离线</h3>
+        <ul class="help-list">
+          <li>AI 仅用于整理资料、三次复核投票、解释异常与起草报告文字，<strong>不产生、不修改任何计算数值</strong>。</li>
+          <li>AI 需要 DeepSeek API Key（本地保存）与本地代理服务（双击「启动.bat」启动）。直接打开 index.html 时计算不受影响，仅 AI 不可用。</li>
+          <li>AI 复核记录显示在「④ 校验与追溯 / 4.5」。未执行时显示「未执行」，不阻断计算。</li>
+        </ul>
+
+        <h3>四、单位与符号</h3>
+        <ul class="help-list">
+          <li>长度 m，力 kN，弯矩 kN·m，应力与强度 kPa，重度 kN/m³，角度 °，面积 mm²。</li>
+          <li>γ0 为结构重要性系数；Kt / Kb 为抗拔安全系数；hd 为嵌固深度；Mmax / Vmax 为最大弯矩 / 剪力标准值。</li>
+        </ul>
+
+        <h3>五、快捷键与自检</h3>
+        <ul class="help-list">
+          <li>AI 输入框：Ctrl + Enter 发送。</li>
+          <li>「④ 校验与追溯」右上角「⚙ 运行自检」：自动检查模块加载、DOM 元素、示例加载、引擎计算与规则数据，输出文本结果并恢复原工程参数，便于验收。</li>
+          <li>Esc 关闭本说明。</li>
+        </ul>
+      </div>
+      <div class="modal-foot">
+        <span class="mini-note">版本 v1.0.0 · 计算依据 JGJ 120—2012、GB 50010—2010</span>
+        <button type="button" class="btn btn-primary" data-close-help>知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-host" class="toast-host" aria-live="polite"></div>
+
+</div>
+
+<noscript>
+  <div style="padding:24px;font-family:sans-serif;">本工具需要启用 JavaScript 才能运行计算。</div>
+</noscript>
+
+<!-- 脚本加载顺序（严格按 docs/开发约定.md §2） -->
+<script src="js/data/formulas.js"></script>
+<script src="js/data/rules.js"></script>
+<script src="js/data/examples.js"></script>
+<script src="js/calc/ty.js"></script>
+<script src="js/calc/emb.js"></script>
+<script src="js/calc/int.js"></script>
+<script src="js/calc/reb.js"></script>
+<script src="js/calc/cro.js"></script>
+<script src="js/calc/anc.js"></script>
+<script src="js/calc/nail.js"></script>
+<script src="js/calc/stb.js"></script>
+<script src="js/calc/dew.js"></script>
+<script src="js/store.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/report.js"></script>
+<script src="js/ui.js"></script>
+
+<div id="selftest-out" style="position:fixed;left:8px;top:8px;z-index:99999;background:#fff;border:2px solid #0a4;max-width:980px;max-height:700px;overflow:auto;font:12px/1.5 Consolas,monospace;padding:8px;white-space:pre-wrap"></div>
+<script>
+window.addEventListener('load', function () { setTimeout(runSelfTest, 600); });
+function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+async function runSelfTest() {
+  var out = { steps: [], errors: [] };
+  function step(name, ok, detail) { out.steps.push({ name: name, ok: !!ok, detail: detail == null ? '' : String(detail) }); }
+  function render() {
+    var el = document.getElementById('selftest-out');
+    if (el) el.textContent = out.steps.map(function (s) { return (s.ok ? 'PASS ' : 'FAIL ') + s.name + ' | ' + s.detail; }).join('\n') + '\nERR=' + JSON.stringify(out.errors);
+    document.body.setAttribute('data-selftest', JSON.stringify(out));
+  }
+  try {
+    step('JK 命名空间', !!(window.JK && JK.store && JK.engine && JK.ui), Object.keys(window.JK || {}).join(','));
+    step('UI 初始化', !!document.querySelector('#project-fields input'), 'project-inputs=' + document.querySelectorAll('#project-fields input').length);
+    step('土层表渲染', document.querySelectorAll('table tbody tr').length >= 6, 'rows=' + document.querySelectorAll('table tbody tr').length);
+    step('默认示例工程', /示例工程|例1/.test(JK.store.state.project.name), JK.store.state.project.name + ' / ' + JK.store.state.scheme.type);
+    // 默认演示工程：按钮触发全链路计算
+    var runBtn = document.getElementById('btn-run');
+    if (runBtn) runBtn.click();
+    await sleep(3000);
+    var run = JK.store.state.run;
+    step('按钮触发计算', !!run, 'status=' + (run && run.status) + ', results=' + (run && run.results.length));
+    step('默认示例已核验', !!run && run.status === 'verified', 'status=' + (run && run.status) + '，通过 ' + (run && run.summary && run.summary.counts.passed) + '/' + (run && run.summary && run.summary.counts.checks));
+    step('结果包含关键项', !!(run && run.results.find(function (r) { return r.item_code === 'INT.Mmax'; })), 'Mmax=' + (run && JK.engine.findValue(run, 'INT.Mmax').toFixed(2)));
+    if (JK.ui.showTab) JK.ui.showTab('calc');
+    await sleep(500);
+    var calcPanel = document.getElementById('panel-calc');
+    step('计算页有结果表格', calcPanel && calcPanel.querySelectorAll('table').length >= 2, 'tables=' + (calcPanel ? calcPanel.querySelectorAll('table').length : 0));
+    var summaryTxt = (document.getElementById('result-summary') || {}).textContent || '';
+    step('指标卡有内容', summaryTxt.length > 10, summaryTxt.replace(/\s+/g, ' ').slice(0, 80));
+    var canvas = document.querySelectorAll('canvas').length;
+    step('内力图 canvas', canvas >= 1, 'canvas=' + canvas);
+    // 教材例1：显示预期差异与采纳建议
+    var btn1 = document.getElementById('btn-load-ex1');
+    if (btn1) btn1.click();
+    await sleep(500);
+    if (document.getElementById('btn-run')) document.getElementById('btn-run').click();
+    await sleep(2500);
+    var run1 = JK.store.state.run;
+    step('例1 原参数计算', !!run1 && run1.results.length > 100, 'status=' + (run1 && run1.status) + ', failed=' + (run1 && run1.checks.filter(function (c) { return c.conclusion === '不通过'; }).length));
+    var adopt = document.getElementById('btn-adopt-emb');
+    var hdBefore = JK.store.state.scheme.pile.hd;
+    var adopted = false;
+    if (adopt && adopt.offsetParent !== null) { adopt.click(); await sleep(2800); adopted = true; }
+    step('采纳建议 hd 按钮', adopted && Math.abs(JK.store.state.scheme.pile.hd - 5.7) < 0.15, 'hd=' + hdBefore + '→' + JK.store.state.scheme.pile.hd);
+    var run2 = JK.store.state.run;
+    step('采纳后重算', !!run2 && run2.results.length > 100, 'status=' + (run2 && run2.status) + ', results=' + (run2 && run2.results.length));
+    // 计算书
+    var rep = JK.report && (typeof JK.report.buildHTML === 'function' ? JK.report.buildHTML(run2) : (JK.report.build ? JK.report.build(run2) : null));
+    var repHtml = typeof rep === 'string' ? rep : (rep && (rep.html || rep.body) || '');
+    step('计算书装配', repHtml.length > 1000, 'len=' + repHtml.length);
+    step('计算书含算例回归', repHtml.indexOf('算例回归') >= 0 || repHtml.indexOf('电算互检') >= 0, '');
+    var nc = (typeof rep === 'object' && rep && rep.numberCheck) ? rep.numberCheck : null;
+    step('数字一致性', !nc || nc.ok, nc ? ('suspects=' + (nc.suspects || []).length + '/' + nc.total) : 'n/a');
+    step('AI 离线抽取可用', !!(JK.ai && (typeof JK.ai.mockExtract === 'function' || (JK.ai.ap1 && typeof JK.ai.ap1.mock === 'function'))), 'ai=' + typeof JK.ai + ',mockExtract=' + (JK.ai && typeof JK.ai.mockExtract) + ',ask=' + (JK.ai && typeof JK.ai.ask));
+    var initErr = false; document.querySelectorAll('.callout-error, .callout').forEach(function (el) { if (el.textContent.indexOf('初始化失败') >= 0) initErr = true; });
+    step('无初始化错误提示', !initErr, '');
+    step('元素 id 齐全', !!(document.getElementById('btn-run') && document.getElementById('btn-adopt-emb') && document.getElementById('tab-report') && document.getElementById('btn-ai-send')), '');
+    // 末态恢复默认示例并重算，截图展示开箱即用的已核验状态
+    var reset = document.getElementById('btn-reset-project');
+    if (reset) { reset.click(); await sleep(500); }
+    if (document.getElementById('btn-run')) { document.getElementById('btn-run').click(); await sleep(2800); }
+    var tab = (location.hash || '#calc').replace('#', '');
+    if (JK.ui.showTab) JK.ui.showTab(tab);
+    await sleep(500);
+  } catch (e) {
+    out.errors.push(String(e && e.stack || e));
+  }
+  render();
+}
+</script>
+
+</body>
+</html>
